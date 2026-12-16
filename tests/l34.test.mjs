@@ -69,6 +69,17 @@ test('L3 en L4 · upload, herstel, publicatie, zoeken, rechten en download',asyn
     await json('logout')
     await json('login',{role:'Gebruiker'})
     await call('queue',{cmd:'list'},403)
+    const find=async filters=>(await json('search',filters)).result
+    const criteria={office:'00201',title:'Proefpro',party:'Zéph',rlm:'RLM202600201',from:'2026-11-18',to:'2026-11-18'}
+    assert.equal((await find(criteria)).length,1)
+    assert.equal((await find({...criteria,term:'Haven'})).length,1)
+    assert.equal((await find({...criteria,office:'00202'})).length,0)
+    assert.equal((await find({...criteria,from:'2026-11-17',to:'2026-11-17'})).length,0)
+    assert.equal((await find({office:'00201',client:'00201',rlc:'RLC2026000007'}))[0].role_label,'Cliënt')
+    assert.equal((await find({office:'00201',party:'Haven',rlc:'RLC2026000007'})).length,0)
+    assert.equal((await find({office:'00201',party:'Haven'}))[0].role_label,'Wederpartij')
+    assert.equal((await find({office:'2'})).length,0)
+    await call('search',{from:'2026-02-31'},400)
     const hits=await search('Zéph')
     assert.equal(hits.filter(h=>['00201','00202'].includes(h.office_number)).length,2)
     assert.equal((await search('RLM202600333')).length,1)

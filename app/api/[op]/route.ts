@@ -169,8 +169,12 @@ export async function POST(req:NextRequest,ctx:Context){
       }
     }else if(op==='search'){
       const term=String(body.term||'').trim().slice(0,100)
+      const fields=[body.party,body.title,body.office,body.rlm,body.client,body.rlc].map(v=>String(v||'').trim().slice(0,100))
+      const validDate=(v:unknown)=>!v||(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v)
+      if(!validDate(body.from)||!validDate(body.to)||(body.from&&body.to&&body.from>body.to))return fail(400)
+      const active=body.from||body.to||[term,...fields].some(v=>v.length>=2)
       const offset=Math.min(100000,Math.max(0,Math.floor(Number(body.offset)||0)))
-      const rows=term.length<2?[]:await search([term,body.from||null,body.to||null,body.sort||'rank',offset])
+      const rows=!active?[]:await search([term,body.from||null,body.to||null,body.sort||'rank',offset,...fields])
       const grouped=new Map()
       for(const row of rows){
         if(!grouped.has(row.dossier_id))grouped.set(row.dossier_id,{...row,matched:[]})
