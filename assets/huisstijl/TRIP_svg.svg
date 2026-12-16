@@ -1,0 +1,15 @@
+<svg class="w-full hidden md:block" viewBox="0 0 333 31" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <defs>
+        <path id="a" d="M.197.203h21.012V29.29H.197z"></path>
+    </defs>
+    <g fill="none" fill-rule="evenodd">
+        <path fill="#000" d="M.665 0v2.412h8.98V29.03h2.784V2.412h8.942V0z"></path>
+        <g transform="translate(108.056)">
+            <mask id="b" fill="#fff">
+                <use xlink:href="#a"></use>
+            </mask>
+            <path d="M2.996 14.787h7.845c4.14 0 6.662-2.13 6.662-6.104 0-3.933-2.562-6.063-6.701-6.063H2.996v12.167zm15.02 14.502L10.13 17.204H2.996v12.085h-2.8V.203h11.079c5.361 0 8.988 3.114 8.988 8.48 0 4.711-2.8 7.701-7.057 8.357l8.003 12.249h-3.193z" fill="#000" mask="url(#b)"></path>
+        </g>
+        <path fill="#000" d="M217.958 29.289h2.799V.203h-2.8zM314.299 2.62v12.167h8.239c4.1 0 6.623-2.13 6.623-6.104 0-3.933-2.523-6.063-6.623-6.063h-8.24zm8.594-2.417c5.4 0 9.027 3.072 9.027 8.48s-3.626 8.52-9.027 8.52h-8.594V29.29h-2.8V.203h11.394z"></path>
+    </g>
+</svg>
