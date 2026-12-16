@@ -17,7 +17,7 @@ function mounts(){
   for(const service of ['web','documents','db','importer']){
     const cid=docker(['compose','-f','compose.yaml','-p','reglab_l01','ps','-q',service],true).trim()
     const spec=JSON.parse(docker(['inspect','--format','{{json .Mounts}}',cid],true))
-    const targets={importer:['/data/documenten'],web:[],documents:['/data/documenten'],db:['/var/lib/postgresql/data']}[service]
+    const targets={importer:['/data/documenten','/data/ontvangst'],web:[],documents:['/data/documenten'],db:['/var/lib/postgresql/data']}[service]
     if(spec.some(m=>!targets.includes(m.Destination) && !(m.Destination.startsWith('/run/secrets/')&&!m.RW)) ||
        targets.some(t=>!spec.some(m=>m.Destination===t)) ||
        (service==='documents'&&spec.some(m=>m.RW)) ||

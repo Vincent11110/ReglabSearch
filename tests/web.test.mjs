@@ -20,7 +20,7 @@ test('De twee lokale rollen, audit en afmelding',async()=>{
   assert.equal((await call('audit',null,user.cookie)).code,401)
   const admin=await call('login','Beheerder')
   assert.equal(admin.code,200)
-  assert.equal((await call('import',null,admin.cookie)).body.upload,false)
+  assert.equal((await call('import',null,admin.cookie)).body.upload,true)
   const log=await call('audit',null,admin.cookie)
   assert.equal(log.code,200)
   assert.ok(log.body.events.some(e=>e.actor==='Gebruiker'&&e.outcome==='denied'))

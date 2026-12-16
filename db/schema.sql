@@ -97,6 +97,67 @@ CREATE OR REPLACE VIEW available_cases AS
  SELECT v.id AS version_id,v.dossier_id,d.rlm,v.office_number,v.title,v.opened_on::text AS opened,
  p.display_name,p.role_label,p.rlc,p.client_number
  FROM dossier_version v JOIN dossier d ON d.id=v.dossier_id JOIN party p ON p.version_id=v.id WHERE v.published;
+
+ALTER TABLE import_batch ADD COLUMN IF NOT EXISTS phase text NOT NULL DEFAULT 'demo';
+ALTER TABLE import_batch ADD COLUMN IF NOT EXISTS expected int NOT NULL DEFAULT 1;
+ALTER TABLE import_batch ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFAULT false;
+ALTER TABLE import_item ADD COLUMN IF NOT EXISTS source_name text;
+ALTER TABLE import_item ADD COLUMN IF NOT EXISTS step text;
+ALTER TABLE import_item ADD COLUMN IF NOT EXISTS size_bytes int;
+ALTER TABLE import_item ADD COLUMN IF NOT EXISTS file_count int;
+ALTER TABLE import_item ADD COLUMN IF NOT EXISTS tries int NOT NULL DEFAULT 0;
+ALTER TABLE import_item ADD COLUMN IF NOT EXISTS proof text;
+ALTER TABLE document ADD COLUMN IF NOT EXISTS unreadable boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS import_history(
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  item_id uuid REFERENCES import_item, result text, reason text,
+  recorded_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS queue_idx ON import_item(batch_id,state,ordinal);
+CREATE INDEX IF NOT EXISTS docs_version_idx ON document(version_id);
+CREATE INDEX IF NOT EXISTS party_version_idx ON party(version_id);
+GRANT SELECT,INSERT ON import_history TO rl_importer;
+GRANT UPDATE (phase,paused,dry_run,expected) ON import_batch TO rl_importer;
+GRANT UPDATE (step,tries,proof,file_count) ON import_item TO rl_importer;
+GRANT UPDATE (published) ON dossier_version TO rl_importer;
 CREATE OR REPLACE VIEW available_files AS
- SELECT d.id,v.dossier_id,d.kind,d.media_type,d.bytes::int FROM document d JOIN dossier_version v ON v.id=d.version_id WHERE v.published;
+ SELECT d.id,v.dossier_id,d.kind,d.media_type,d.bytes::int,d.unreadable FROM document d JOIN dossier_version v ON v.id=d.version_id WHERE v.published;
+
+ALTER TABLE document ADD COLUMN IF NOT EXISTS storage_id uuid;
+ALTER TABLE dossier_version ADD COLUMN IF NOT EXISTS manifest text;
+CREATE INDEX IF NOT EXISTS item_history_idx ON import_history(item_id);
 GRANT SELECT ON available_cases,available_files TO rl_app;
+CREATE INDEX IF NOT EXISTS waiting_idx ON import_item(batch_id,ordinal) WHERE state='queued';
+
+-- Eén zoekregel per versie. De geïmporteerde partijen zijn na publicatie onveranderlijk.
+ALTER TABLE dossier_version ADD COLUMN IF NOT EXISTS search_text text;
+ALTER TABLE dossier_version ADD COLUMN IF NOT EXISTS terms text[];
+CREATE OR REPLACE FUNCTION append_party_terms() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ UPDATE dossier_version v SET
+   search_text=concat_ws(chr(31),coalesce(v.search_text,lower(concat_ws(chr(31),v.title,v.office_number,d.rlm))),
+     lower(NEW.display_name),lower(NEW.rlc),lower(NEW.client_number)),
+   terms=coalesce(v.terms,ARRAY[lower(v.title),lower(v.office_number),lower(d.rlm)]) ||
+     ARRAY[lower(NEW.display_name),lower(NEW.rlc),lower(NEW.client_number)]
+ FROM dossier d WHERE v.id=NEW.version_id AND d.id=v.dossier_id;
+ RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER index_new_party AFTER INSERT ON party FOR EACH ROW EXECUTE FUNCTION append_party_terms();
+GRANT UPDATE(search_text,terms) ON dossier_version TO rl_importer;
+UPDATE dossier_version v SET
+ search_text=lower(concat_ws(chr(31),v.title,v.office_number,d.rlm,
+   (SELECT string_agg(concat_ws(chr(31),p.display_name,p.rlc,p.client_number),chr(31)) FROM party p WHERE p.version_id=v.id))),
+ terms=ARRAY[lower(v.title),lower(v.office_number),lower(d.rlm)] ||
+   ARRAY(SELECT lower(x) FROM party p CROSS JOIN LATERAL unnest(ARRAY[p.display_name,p.rlc,p.client_number]) x WHERE p.version_id=v.id)
+ FROM dossier d WHERE d.id=v.dossier_id AND v.search_text IS NULL;
+CREATE INDEX IF NOT EXISTS search_gin ON dossier_version USING gin(search_text gin_trgm_ops) WHERE published;
+CREATE OR REPLACE VIEW available_index AS SELECT id,search_text,terms,office_number,opened_on,lower(title) AS name
+ FROM dossier_version WHERE published;
+GRANT SELECT ON available_index TO rl_app;
+
+ALTER TABLE import_item ADD COLUMN IF NOT EXISTS unreadable_count int DEFAULT 0;
+ALTER TABLE import_batch ADD COLUMN IF NOT EXISTS received_bytes bigint NOT NULL DEFAULT 0;
+UPDATE import_batch b SET received_bytes=coalesce((SELECT sum(size_bytes) FROM import_item WHERE batch_id=b.id),0)
+ WHERE phase='upload' AND received_bytes=0;
+GRANT UPDATE(unreadable_count) ON import_item TO rl_importer;
+GRANT UPDATE(received_bytes) ON import_batch TO rl_importer;

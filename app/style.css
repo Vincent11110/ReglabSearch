@@ -3,7 +3,7 @@
 body,h1,h2,p{margin:0}
 button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.58rem;padding:0;font-weight:600;font-size:.91rem}
 button:hover{color:var(--blue)}button:focus-visible{outline:3px solid #008cb4;outline-offset:3px}
-button:disabled{opacity:.55;cursor:wait}svg{width:1.15rem;height:1.15rem;stroke-width:1.8}
+button:disabled{opacity:.55;cursor:not-allowed}button[aria-busy=true]{cursor:progress}svg{width:1.15rem;height:1.15rem;stroke-width:1.8}
 h1,h2,b{font-weight:620;letter-spacing:-.03em}h1{font-size:2.16rem;line-height:1.18}
 h2{font-size:1.18rem}p,small,footer,em{color:var(--muted)}small{display:block;font-size:.81rem}
 .btn{height:3.2rem;border:1px solid #b4bec8;border-radius:.56rem;background:white;width:100%;margin-top:.87rem;font-size:.98rem}
@@ -56,3 +56,15 @@ p[role=alert]{padding:1rem;color:#853909;background:#fff0df;border-radius:.55rem
 aside{background:white;border:1px solid var(--line);border-radius:.7rem;overflow:hidden;position:sticky;top:1rem}
 aside .split{padding:.8rem}iframe{display:block;border:none;width:100%;height:74vh}aside img{display:block;max-width:100%;margin:2rem auto}
 @media(max-width:850px){.dual{display:block}aside{margin-top:1rem}}
+
+.tools,.metrics,.match{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;font-size:.92rem;margin:1.1rem 0}
+.tools:first-child{margin-top:0}.tools button:not(.btn),td button{color:#006786}.tools .primary{margin:0}
+.tools select,.tools input:not([type=checkbox]){background:white;border:1px solid #b4bec8;border-radius:.45rem;color:inherit;padding:.6rem;font:inherit;max-width:100%}
+input[type=checkbox],progress{accent-color:#008cb4}progress{width:100%;margin-top:1rem;height:1.1rem}
+.metrics>div{flex:1;background:#f4f8fa;border-radius:.5rem;padding:.7rem 1rem}.metrics strong{font-size:1.4rem}
+.metrics>div:last-child{background:#fff3e6}.match{justify-content:end;margin:.3rem 0}.match span{min-width:7rem;text-align:center}
+details summary{cursor:pointer}details small{font-family:monospace}.dual>*{min-width:0}.entry,.dual,aside b{overflow-wrap:anywhere}
+@media(max-width:700px){.entry{flex-wrap:wrap}.tools label{max-width:100%}.match{justify-content:start}}
+
+#upload-help{font-size:.94rem;color:var(--blue);font-weight:600;margin-bottom:.3rem}
+.tools input[type=checkbox]{width:1.05rem;height:1.05rem;vertical-align:middle;cursor:pointer}

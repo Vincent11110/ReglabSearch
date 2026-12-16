@@ -1,6 +1,6 @@
 # TRIP · Reglab Search
 
-De lokale basis voor L0 tot en met L2 draait op **[http://127.0.0.1:3210](http://127.0.0.1:3210)**. Gebruik dit exacte adres. De eerste pagina kan bij een koude start enkele seconden compileren. Gebruik **alleen volledig fictieve gegevens**. Het voorbeeldarchief wordt in de importcontainer gemaakt. Upload van eigen bestanden is uitgeschakeld. Het [klikmodel](mockups/index.html) toont ook schermen uit latere fasen.
+Open **[Reglab Search lokaal](http://127.0.0.1:3210)**. Kies **Als beheerder testen → Importeren**. Gebruik uitsluitend zelfgemaakte fictieve gegevens. Een echte Reglab-export, een paspoort of een echt cliëntnummer hoort hier niet thuis. De ontwikkelrollen zijn vrij te kiezen en de testomgeving kan niet vaststellen of de inhoud fictief is.
 
 ## Lokale start op Windows
 
@@ -17,19 +17,30 @@ Gebruik Docker Desktop met de Linux-engine en Node.js 24 of hoger. Voer de npm-o
 
 **Niet verplaatsen.** Laat de repository op `C:\Repos\ReglabSearch` staan. Het startprogramma leidt de toegestane zustermappen af van deze projectlocatie en geeft ze expliciet door aan Docker Compose. Bij afwijkende paden of markeringen stopt het. Gebruik de startopdrachten hierboven. Start Compose niet met zelfverzonnen paden.
 
-- `C:\Repos\ReglabSearch-Testdata` bevat `invoer`, `ontvangst`, `werk`, `documenten` en `herstel`. Plaats hier geen echte ZIP's. De importdienst gebruikt alleen het ingebouwde testarchief. De twee vaste L1-controleobjecten blijven aanwezig. De synthetische L2-documenten staan onder een interne dossier-ID.
+- `C:\Repos\ReglabSearch-Testdata` bevat `invoer`, `ontvangst`, `werk`, `documenten` en `herstel`. Plaats hier geen echte ZIP's. De importdienst bewaart ontvangen ZIP’s onder willekeurige ID’s in ontvangst. Documenten staan versleuteld onder een interne versie-ID. De twee L1-controleobjecten blijven aanwezig.
 - `C:\Repos\ReglabSearch-Testsleutels` bevat alleen lokale testsleutels en unieke databasewachtwoorden. Deze map niet delen, verplaatsen, synchroniseren of committen. De inhoud wordt per dienst gekoppeld.
-- PostgreSQL staat op een apart persistent Docker-volume met een installatiegebonden naam. De database bevat uitsluitend een fictief dossier na publicatie, importgegevens, testsessies, technische testmarkeringen en lokale auditgebeurtenissen. De versleuteling van de onderliggende Docker-schijf is niet aangetoond.
+- PostgreSQL staat op een apart persistent Docker-volume met een installatiegebonden naam. De database bevat fictieve dossiermetadata na publicatie, importgegevens, testsessies, technische testmarkeringen en lokale auditgebeurtenissen. De versleuteling van de onderliggende Docker-schijf is niet aangetoond.
 - Bij een ontbrekend controleobject maakt de tijdelijke taak bij de volgende start het ontbrekende fictieve voorbeeld opnieuw aan. Zij overschrijft geen bestaande documenten. Verwijder bij een storing geen mappen of volumes. Controleer eerst of de installatie, sleutels en opslagmarkeringen bij elkaar horen.
 
-## Wat kun je nu proberen?
+## Eén of meerdere ZIP’s testen
 
-1. Kies **Als beheerder testen → Importeren → Proefcontrole**. Het lokale archief wordt in het geheugen aangemaakt. Er ontstaat alleen een import- en auditregistratie. Het dossier wordt pas vindbaar na **Dossier publiceren**. Herhaling geeft de uitkomst **Ongewijzigd**.
-2. **Afwijkend nummer testen** biedt dezelfde inhoud met een andere ZIP-naam aan. Deze poging wordt geweigerd. Een eerder correct gepubliceerd dossier blijft bestaan.
-3. Zoek onder **Dossiers** naar `Jans`, `00123` of `00019`. Open de treffer en klik op het oog naast Hoofdrapport voor de preview. De pijl downloadt het origineel. Beide rollen hebben toegang. De audittrail is alleen zichtbaar voor beheerders.
-4. Met `node --test tests/l2.test.mjs` tegen de draaiende stack controleer je de gehele keten en publiceer je het voorbeeld als dat nog niet gebeurd is. Deze test vergelijkt alle vier downloads met de in de importcontainer gegenereerde bestanden. De acht basistests blijven apart onder `npm run local:test`.
+1. Download bij **Importeren** een of beide voorbeelden. Bewaar ze buiten de projectmap. Houd de voorgestelde namen `RLM202600201.zip` en `RLM202600202.zip` aan. Een browser kan bij opnieuw downloaden automatisch ` (1)` toevoegen. Dat past niet bij het rapportnummer.
+2. Selecteer één ZIP of meerdere tegelijk met Ctrl of Shift. Bevestig dat alles fictief is en kies **Uploaden en controleren**. De browser verstuurt de ZIP’s afzonderlijk onder één batchnummer. Blijf op het scherm tot de overdracht is voltooid. Na een onderbreking kun je de al ontvangen selectie laten controleren. Nog niet verstuurde bestanden moet je opnieuw selecteren.
+3. Volg de proefcontrole. Je kunt filteren, pauzeren, hervatten en een fout opnieuw aanbieden. Een nieuwe inhoud vraagt om een nieuwe upload. Kies na controle **goedgekeurde ZIP’s publiceren**. De proefcontrole maakt niets vindbaar. Tijdens publicatie worden dossiers afzonderlijk beschikbaar. Herhaling geeft **Ongewijzigd**. Een gewijzigde bijlage kan een nieuwe versie opleveren. Afwijkende identiteit blijft ter controle.
+4. Zoek op `Zéph`, `00201` of `RLM202600202`. Open de treffer en kies het oog naast een PDF of afbeelding. Vink links documenten aan en gebruik **Selectie als ZIP**, **Alles als ZIP** of de pijl bij één bestand. Alleen de beheerder kan importeren en de laatste 50 auditgebeurtenissen inzien. De lokale test registreert de rol, geen echte identiteit.
+5. Maak voor een foutproef een kopie van een voorbeeld onder de naam `RLM99999999.zip`. De afwijking met het rapport moet in de lijst verschijnen. Het originele dossier blijft beschikbaar.
 
-De L2-importdienst blijft lokaal beschikbaar voor de beheerknoppen en heeft geen gepubliceerde poort. De controles zijn beperkt tot de exacte synthetische proefbestanden, inclusief een controle op hash, formaat en CRC. Er is geen malwarescanner of generieke uploadroute. De parser is een proef voor één indeling. Zoeken gebruikt voorlopig een eenvoudige deelwoordvergelijking. Batchverwerking, schaalmetingen en ZIP-downloads volgen later. Het auditlog registreert het beschikbaar stellen van een preview of download door de app. Opslaan via de ingebouwde PDF-viewer kan de app niet afzonderlijk waarnemen.
+### Eigen fictieve ZIP
+
+Gebruik één ZIP per dossier. De naam is `RLM` met cijfers en `.zip`. Zet één ongenummerde PDF met een tekstlaag en de verwachte rapportsecties direct in de ZIP. Het RLM in dat rapport moet exact passen. Bijlagen hebben een numeriek voorvoegsel met underscore, bijvoorbeeld `1_bijlage.pdf`. PDF, PNG, JPEG en DOCX zijn toegestaan. Het gegenereerde voorbeeld toont de ondersteunde indeling. Er is geen OCR, virusscanner of inhoudelijke DOCX-analyse. Alleen de gecontroleerde PDF-indeling is beproefd.
+
+Maximaal 15.000 ZIP’s en 16 GB per batch, 32 MB per ZIP, 100 bestanden en 64 MB uitgepakt per dossier, compressieverhouding maximaal 100. Downloads en previews delen lokaal een proceslimiet van 60 aanvragen per minuut en drie gelijktijdige acties. De browsersessie duurt 30 minuten. Na verwerking kun je de batch opnieuw openen via het keuzemenu. De app toont de laatste 50 batches.
+
+### Mapimport en tests
+
+Voor een mapimport mag de tester zelf uitsluitend fictieve ZIP’s direct in `C:\Repos\ReglabSearch-Testdata\invoer` zetten. Voer `node tools/import.mjs --alleen-fictief` uit vanuit de repo. Deze opdracht weigert andere locaties en gebruikt dezelfde API als het scherm. Controleer en publiceer in de browser. De mapimport laat de oorspronkelijke bestanden staan.
+
+De opdracht `node --test --test-concurrency=1 tests/l2.test.mjs tests/l34.test.mjs` tegen de draaiende installatie voegt blijvende fictieve dossiers en auditregels toe. De parserproeven draaien met `docker run --rm --network none reglab-local:l01 node --test tests/parser.test.mjs`. Zie het [testverslag](tests/L5.md) voor de schaalproef, de beperkingen en het herstel.
 
 ## Gegevensgrens
 

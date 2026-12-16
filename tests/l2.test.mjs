@@ -34,8 +34,8 @@ test('L2: proefcontrole, nummerconflict, publicatie en vier downloads',async()=>
     await json('logout')
     await json('login',{role:'Gebruiker'})
     await call('import',{mode:'publish'},403)
-    for(const term of ['Jans','00123','00019','RLM2026000123','RLC2026000007'])assert.equal((await search(term)).length,1)
-    const [party]=await search('00019')
+    for(const term of ['Jans','00123','00019','RLM2026000123','RLC2026000007'])assert.equal((await search(term)).filter(p=>p.rlm==='RLM2026000123').length,1)
+    const party=(await search('00019')).find(p=>p.rlm==='RLM2026000123')
     assert.equal(party.role_label,'Wederpartij')
     const dossier=party.dossier_id
     const {files}=await json('open',{dossier})

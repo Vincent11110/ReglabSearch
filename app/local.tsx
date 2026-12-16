@@ -1,13 +1,14 @@
 'use client'
 
-import {Cases, Import} from './cases'
+import {Import} from './batch'
+import {Cases} from './cases'
 import {useEffect,useState} from 'react'
 import {ArrowRight, Archive, ClipboardList, Database, DatabaseZap, FileLock2, FolderClosed, HardDrive, LockKeyhole, LogOut, RefreshCw, ShieldCheck, UserRound, Upload} from 'lucide-react'
 import {cva} from 'class-variance-authority'
 
 type Role='Gebruiker'|'Beheerder'
 type Panel='Dossiers'|'Importeren'|'Audittrail'
-type Entry={recorded_at:string,actor:string,action:string,outcome:string}
+type Entry={dossier_id:string,document_ids:string[],recorded_at:string,actor:string,action:string,outcome:string}
 const button=cva('btn',{variants:{variant:{primary:'primary',ghost:'ghost'}}})
 const labels:Record<string,string>={login:'Aanmelden',logout:'Afmelden',import:'Importactie',search:'Zoeken',open:'Dossier openen',preview:'Voorbeeld',download:'Download',audit:'Audittrail raadplegen',denied:'Geweigerd',success:'Geslaagd',started:'Gestart',error:'Fout'}
 const nav=[['Dossiers',FolderClosed],['Importeren',Upload],['Audittrail',ClipboardList]] as const
@@ -76,13 +77,13 @@ export default function Local(){
     <main className="content">
       {notice}
       {screen==='Dossiers'&&<Cases initial={initial}/>}
-      {screen==='Importeren'&&<Import find={()=>{query('00123');setScreen('Dossiers')}}/>}
+      {screen==='Importeren'&&<Import find={term=>{query(term);setScreen('Dossiers')}}/>}
       {screen==='Audittrail'&&<>
         <div className="split"><h1>Audittrail</h1><button className="btn compact" disabled={busy} onClick={()=>open('Audittrail')}><RefreshCw/>Vernieuwen</button></div>
         <p>De 50 recentste gebeurtenissen in de lokale testdatabase.</p>
-        <div className="card log"><table><thead><tr>{['Datum en tijd','Rol','Handeling','Uitkomst'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+        <div className="card log"><table><thead><tr>{['Datum en tijd','Rol','Handeling','Uitkomst','Referenties'].map(h=><th key={h}>{h}</th>)}</tr></thead>
           <tbody>{events.map((e,i)=><tr key={i}><td>{new Date(e.recorded_at).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'})}</td>
-          <td>{e.actor}</td><td>{labels[e.action]??e.action}</td><td><span className={'badge '+e.outcome}>{labels[e.outcome]}</span></td></tr>)}</tbody>
+          <td>{e.actor}</td><td>{labels[e.action]??e.action}</td><td><span className={'badge '+e.outcome}>{labels[e.outcome]||e.outcome}</span></td><td>{e.dossier_id&&<details><summary>Dossier · {e.document_ids.length} bestanden</summary><small>{e.dossier_id}</small>{e.document_ids.map(id=><small key={id}>{id}</small>)}</details>}</td></tr>)}</tbody>
         </table></div></>}
       <footer><DatabaseZap/>Lokale ontwikkeling · Uitsluitend synthetische gegevens</footer>
     </main>

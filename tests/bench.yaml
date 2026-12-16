@@ -1,0 +1,35 @@
+name: reglab_bench
+x-test: &test
+  image: reglab-scale:local
+  environment:
+    REGLAB_MODE: synthetic-development
+    REGLAB_ID: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    NODE_ENV: development
+  user: "0:0"
+  volumes: ["keys:/run/secrets","synthetic:/data"]
+services:
+  db:
+    image: postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+    environment:
+      POSTGRES_DB: reglab_synthetic
+      POSTGRES_PASSWORD_FILE: /run/secrets/db
+    volumes: ["keys:/run/secrets:ro","pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "reglab_synthetic"]
+      interval: 2s
+      retries: 20
+  importer:
+    <<: *test
+    command: ["node","workers/ingest.mjs"]
+  documents:
+    <<: *test
+    command: ["node","workers/documents.mjs"]
+  web:
+    <<: *test
+networks:
+  default:
+    internal: true
+volumes:
+  keys:
+  synthetic:
+  pg:

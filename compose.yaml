@@ -33,9 +33,14 @@ services:
   importer:
     <<: *local
     command: ["node","workers/ingest.mjs"]
-    mem_limit: 512m
+    mem_limit: 1024m
+    restart: on-failure:3
     secrets: [importer, public]
     volumes:
+      - type: bind
+        source: ${REGLAB_DATA:?}/ontvangst
+        target: /data/ontvangst
+        bind: {create_host_path: false}
       - type: bind
         source: ${REGLAB_DATA:?}/documenten
         target: /data/documenten

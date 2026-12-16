@@ -23,14 +23,15 @@ async function pdf(title, groups){
   }
   return new Uint8Array(await pdf.save())
 }
-export async function fixture(){
-  const report=await pdf('Oprichting Lindehaven',[
-    [['Dossierinformatie'],['RegLab nummer','RLM2026000123'],['Dossiernummer','00123'],
+export async function fixture(number='00123'){
+  const sample=number!=='00123'
+  const report=await pdf(sample?'Proefproject '+number:'Oprichting Lindehaven',[
+    [['Dossierinformatie'],['RegLab nummer',sample?'RLM2026'+number:'RLM2026000123'],['Dossiernummer',number],
     ['Dossier aangemaakt op','18 11 2026'],['Projectnaam']],
-    [[null,'Oprichting Lindehaven'],['Cliëntinformatie'],['Naam vennootschap','Jansen Proef B.V.'],
-    ['RegLab nummer','RLC2026000007'],['Cliëntnummer','00007'],['Toegevoegde partijen'],
-    ['Wederpartij'],['Naam vennootschap','Lindehaven Test B.V.'],['RegLab nummer','RLC2026000019'],
-    ['Cliëntnummer','00019'],['Beoordeling'],['Audit trail']]])
+    [[null,sample?'Proefproject '+number:'Oprichting Lindehaven'],['Cliëntinformatie'],['Naam vennootschap',sample?'Zéphyr Voorbeeld B.V.':'Jansen Proef B.V.'],
+    ['RegLab nummer','RLC2026000007'],['Cliëntnummer',sample?number:'00007'],['Toegevoegde partijen'],
+    ['Wederpartij'],['Naam vennootschap',sample?'Fictieve Haven '+number:'Lindehaven Test B.V.'],['RegLab nummer','RLC2026000019'],
+    ['Cliëntnummer',sample?number:'00019'],['Beoordeling'],['Audit trail']]])
   const attachment=await pdf('Bijlage',[[['Uittreksel'],['Voorbeeld zonder echte gegevens']]])
   const docx=zipSync({
     '[Content_Types].xml':strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
