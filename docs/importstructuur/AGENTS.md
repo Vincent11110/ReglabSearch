@@ -66,7 +66,7 @@ Vier losstaande nummers worden in de bron door elkaar gebruikt. **Waargenomen.**
 Genummerde beslisvolgorde voor het aanwijzen van het hoofdrapport binnen één ZIP:
 
 1. **Kandidaten:** alle PDF's in de ZIP. **Waargenomen:** in 3/3 ZIPs is het hoofdrapport de énige PDF zonder volgnummer-prefix (`<n>_`). **Afgeleid** als regel, maar zie stap 4.
-2. **Inhoudelijke check per kandidaat (verplicht):** het rapport bevat de secties "Dossierinformatie" (met "Algemene informatie" en labels "Projectnaam", "Dossiernummer", "RegLab nummer", "Dossier aangemaakt op"), "Beoordeling" en "Audit trail"; elke pagina heeft een kop/voet met exportdatumtijd (`JJJJ-MM-DD UU:MM`) en paginanummer (`n/N`). **Waargenomen** in 3/3 (6–26 pagina's).
+2. **Inhoudelijke check per kandidaat (verplicht):** het rapport bevat de secties "Dossierinformatie" (met "Algemene informatie" en labels "Projectnaam", "Dossiernummer", "RegLab nummer", "Dossier aangemaakt op"), "Beoordeling" en "Audit trail"; elke pagina heeft een kop/voet met exportdatumtijd (`JJJJ-MM-DD UU:MM`) en paginanummer (`n/N`). Sectiekoppen herken je aan het voorvoegsel (in de bron staat bijv. `Beoordeling Dossier: <titel>` op één regel). **Waargenomen** in 3/3 (6–26 pagina's).
 3. **Identiteitscheck (verplicht):** het veld "RegLab nummer" onder Dossierinformatie moet exact gelijk zijn aan het RLM-nummer uit de ZIP-bestandsnaam (tekst, voorloopnullen behouden). **Waargenomen** 3/3. Bij ongelijkheid: verkeerde export of ander dossier → ZIP uitsluiten en markeren.
 4. **Aanwijzing (nooit enig bewijs):** de rapport-bestandsnaam is de genormaliseerde projectnaam (pagina 1-titel = "Projectnaam"). Een bestandsnaam die op de dossiernaam lijkt, is één aanwijzing. **Afgeleid.**
 5. **Uitsluitingen:** genummerde bijlagen, DOCX-bestanden (o.a. "Bevindingen cliëntenonderzoek"), scans zonder tekstlaag, 0-pagina-PDF's zijn nooit het hoofdrapport. **Waargenomen/afgeleid.**
@@ -78,6 +78,14 @@ Genummerde beslisvolgorde voor het aanwijzen van het hoofdrapport binnen één Z
 Alle velden komen uit de **zichtbare tekstlaag** van het hoofdrapport (in 3/3 aanwezig; WinAnsi-encodering, normaliseren naar UTF-8 — **waargenomen**). De layout is twee kolommen: label links, waarde rechts. Label-waardeparen kunnen over een paginabreak heen staan (waargenomen: blok "Algemene informatie" brak tussen pagina 14 en 15) — parse daarom label-gestuurd op woordpositie, niet per vaste regel of rij. In de DOCX-bijlage "Bevindingen" staan o.a. "Client en clientnummer", "Dossier naam/nummer", "Datum" (`DD-MM-JJJJ`) — **waargenomen**; deze DOCX is een bijlage, géén bron voor zoekvelden (eigenaar: PDF-hoofdrapport is leidend).
 
 Datumformaten in de bron: `DD MM JJJJ` in het PDF-rapport, `DD-MM-JJJJ` in de DOCX, `JJJJ-MM-DD UU:MM` in de rapport-kop. **Waargenomen.** Normaliseer alles naar ISO 8601; tijdzone van datum-zonder-tijd is **onbekend** (zie open vragen).
+
+Aanvullende layoutbevindingen uit de geteste parser (zie `workers/parser.mjs`), alle **waargenomen** in de steekproef:
+
+- Label en waarde delen één tekstregel; de kolomgrens zit **niet** op een vast percentage van de paginabreedte — splits per regel op de grootste x-gap tussen tekstdelen.
+- Sectiekoppen kunnen op dezelfde regel doorlopen met andere tekst (bijv. `Beoordeling Dossier: <titel>`); herken koppen daarom aan het voorvoegsel, niet aan exacte gelijkheid.
+- In `Toegevoegde partijen` staat per partij een rij `<naam> (<rol>)`; de rol komt uit die rij (bijv. Cliënt/Wederpartij/Overig, maar ook andere rollen zoals Koper komen voor). Een partij zonder label "Naam vennootschap" (natuurlijk persoon) krijgt de naam uit de partijrij.
+- Lege waarden in de bron: `Niet ingevuld`, `N.A.` én `-` → alle drie als NULL behandeln.
+- Label-waardeparen kunnen over een paginabreak heen staan (blok `Algemene informatie` brak in de steekproef tussen twee pagina's).
 
 | Logisch veld | Bron en vindregel | Type en aantal | Normalisatie en controle | Bij leegte of conflict |
 | --- | --- | --- | --- | --- |

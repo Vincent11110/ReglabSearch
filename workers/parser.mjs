@@ -46,45 +46,73 @@ async function labels(bytes){
     const pdf=await task.promise
     if(pdf.numPages>500)throw Error('pages')
     for(let i=1;i<=pdf.numPages;i++){
-      const page=await pdf.getPage(i),pageWidth=page.view[2]
-      const items=(await page.getTextContent()).items
+      const page=await pdf.getPage(i)
+      const items=(await page.getTextContent()).items.filter(x=>x.str?.trim())
       const rows=new Map()
-      for(const item of items.filter(x=>x.str?.trim()).sort((a,b)=>a.transform[4]-b.transform[4])){
-        const y=Math.round(item.transform[5]),col=item.transform[4]<pageWidth*.42?0:1
-        const row=rows.get(y)||['','']
-        row[col]=(row[col]+' '+item.str).trim()
+      for(const item of items){
+        const y=Math.round(item.transform[5])
+        const row=rows.get(y)||[]
+        row.push(item)
         rows.set(y,row)
       }
-      for(const [,row] of [...rows].sort(([a],[b])=>b-a))lines.push(row)
+      for(const [,row] of [...rows].sort(([a],[b])=>b-a)){
+        row.sort((a,b)=>a.transform[4]-b.transform[4])
+        // Label en waarde delen een regel; de grootste x-gap in de rij is de kolomgrens.
+        // Zo werkt het ook als de waardekolom niet op een vast percentage van de paginabreedte zit.
+        let split=1,best=0
+        for(let k=1;k<row.length;k++){
+          const end=row[k-1].transform[4]+row[k-1].width
+          const gap=row[k].transform[4]-end
+          if(gap>best){best=gap;split=k}
+        }
+        const label=row.slice(0,split).map(x=>x.str).join(' ').replace(/\s+/g,' ').trim()
+        const value=row.slice(split).map(x=>x.str).join(' ').replace(/\s+/g,' ').trim()
+        lines.push([label,value])
+      }
     }
   }finally{await task.destroy()}
   return lines
 }
+const HEADERS=['Dossierinformatie','Beoordeling','Audit trail']
+// Sectiekoppen die een open blok afsluiten (askan also in het echte exportformaat voor).
+const ENDERS=new Set(['Contactpersoon','Vertegenwoordiger','Screening','Transactie','Opmerkingen','Cliëntakkoord','Ingestuurd op','Algemene Voorwaarden','Data en Privacy verklaring','Opdrachtbevestiging','Gekoppelde medewerkers','Dienst','AML, niet-AML of DAC6','Motivatie voor Niet AML','Praktijk','Omschrijving van dienst','UBO'])
+const FIELDS=['RegLab nummer','Cliëntnummer','Projectnaam','Dossiernummer','Dossier aangemaakt op','Naam vennootschap']
+const EMPTY=['N.A.','Niet ingevuld','-']
+const starts=(s,h)=>s===h||s.startsWith(h+' ')||s.startsWith(h+':')
 export function fields(lines){
   const dossier={},parties=[]
-  let block,pending
-  const headers=new Set(lines.map(([k])=>k))
-  if(!['Dossierinformatie','Beoordeling','Audit trail'].every(k=>headers.has(k)))return null
+  // Sectiekoppen mogen in de echte export op dezelfde regel staan als andere tekst (bijv. "Beoordeling Dossier: …").
+  if(!HEADERS.every(h=>lines.some(([l])=>starts(l,h))))return null
+  let block=null,section=null,pending=null,pendingRole=null,pendingName=null
   for(let [label,value] of lines){
-    if(['Naam','Naam persoon','Volledige naam'].includes(label))label='Naam vennootschap'
-    if(label==='Dossierinformatie')block=dossier
-    if(['Cliëntinformatie','Wederpartij','Overig','Cliënt'].includes(label)&&!(label==='Cliëntinformatie'&&block?.role&&!block['Naam vennootschap'])){
-      block={role:label==='Cliëntinformatie'?'Cliënt':label}
-      parties.push(block)
+    if(starts(label,'Dossierinformatie')){block=dossier;section='dossier';pending=null;continue}
+    if(starts(label,'Algemene informatie')){block=dossier;section='algemeen';pending=null;continue}
+    if(starts(label,'Toegevoegde partijen')){section='partijen';block=null;pending=null;continue}
+    if(starts(label,'Beoordeling')||starts(label,'Audit trail'))break
+    // Per toegevoegde partij staat een rij "<naam> (<rol>)"; de rol abertaal je niet zelf, die staat er al.
+    const m=(label+(value?' '+value:'')).match(/^(.*)\(([^()]{1,40})\)\s*$/)
+    if(m&&m[1].trim()&&!FIELDS.includes(label)){pendingName=m[1].trim();pendingRole=m[2].trim();continue}
+    if(label==='Cliëntinformatie'||['Wederpartij','Overig','Cliënt'].includes(label)){
+      block={role:label==='Cliëntinformatie'?(pendingRole||'Cliënt'):label,rowName:pendingName||null}
+      pendingRole=null;pendingName=null;parties.push(block);section='partij';pending=null;continue
     }
-    if(['Toegevoegde partijen','Beoordeling','Audit trail'].includes(label))block=null
+    if(ENDERS.has(label)){block=null;section=null;pending=null;continue}
     if(!block)continue
-    if(['RegLab nummer','Cliëntnummer','Projectnaam','Dossiernummer','Dossier aangemaakt op','Naam vennootschap'].includes(label))pending=label
+    let l=label
+    if(block!==dossier&&['Naam','Naam persoon','Volledige naam'].includes(l))l='Naam vennootschap'
+    if(FIELDS.includes(l))pending=l
     if(pending&&value){
       if(Object.hasOwn(block,pending))return null
-      block[pending]=['N.A.','Niet ingevuld'].includes(value)?null:value
+      block[pending]=EMPTY.includes(value)?null:value
       pending=null
     }
   }
+  // Bij een partij zonder label "Naam vennootschap" (bijv. een natuurlijk persoon) is de rijnaam in "Toegevoegde partijen" de naam.
+  for(const p of parties)if(!p['Naam vennootschap'])p['Naam vennootschap']=p.rowName
   const raw=dossier['Dossier aangemaakt op']
   const opened=raw?raw.split(' ').reverse().join('-'):null
   if(opened&&(!/^\d{4}-\d{2}-\d{2}$/.test(opened)||!Number.isFinite(Date.parse(opened))||new Date(opened).toISOString().slice(0,10)!==opened))return null
-  if(!dossier.Projectnaam||!parties.length||parties.some(p=>!p['Naam vennootschap']))return null
+  if(!dossier.Projectnaam||!dossier['RegLab nummer']||!dossier.Dossiernummer||!parties.length||parties.some(p=>!p['Naam vennootschap']))return null
   return {rlm:dossier['RegLab nummer'],office:dossier.Dossiernummer,title:dossier.Projectnaam,opened,
     parties:parties.map(p=>({role:p.role,name:p['Naam vennootschap'],rlc:p['RegLab nummer'],client:p['Cliëntnummer']}))}
 }
