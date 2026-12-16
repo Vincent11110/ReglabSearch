@@ -1,5 +1,6 @@
 'use client'
 
+import {Cases, Import} from './cases'
 import {useEffect,useState} from 'react'
 import {ArrowRight, Archive, ClipboardList, Database, DatabaseZap, FileLock2, FolderClosed, HardDrive, LockKeyhole, LogOut, RefreshCw, ShieldCheck, UserRound, Upload} from 'lucide-react'
 import {cva} from 'class-variance-authority'
@@ -8,7 +9,7 @@ type Role='Gebruiker'|'Beheerder'
 type Panel='Dossiers'|'Importeren'|'Audittrail'
 type Entry={recorded_at:string,actor:string,action:string,outcome:string}
 const button=cva('btn',{variants:{variant:{primary:'primary',ghost:'ghost'}}})
-const labels:Record<string,string>={login:'Aanmelden',logout:'Afmelden',import:'Importtoegang controleren',audit:'Audittrail raadplegen',denied:'Geweigerd',success:'Geslaagd',started:'Gestart',error:'Fout'}
+const labels:Record<string,string>={login:'Aanmelden',logout:'Afmelden',import:'Importactie',search:'Zoeken',open:'Dossier openen',preview:'Voorbeeld',download:'Download',audit:'Audittrail raadplegen',denied:'Geweigerd',success:'Geslaagd',started:'Gestart',error:'Fout'}
 const nav=[['Dossiers',FolderClosed],['Importeren',Upload],['Audittrail',ClipboardList]] as const
 
 async function request(path:string,body?:object){
@@ -23,7 +24,7 @@ export default function Local(){
   const [error,setError]=useState('')
   const [screen,setScreen]=useState<Panel>('Dossiers')
   const [events,setEvents]=useState<Entry[]>([])
-  const [count,setCount]=useState(0)
+  const [initial,query]=useState('')
   async function run(task:()=>Promise<void>){
     setBusy(true);setError('')
     try {await task()}catch(e){
@@ -42,8 +43,8 @@ export default function Local(){
   const logout=()=>run(async()=>{await request('logout',{});setEvents([]);setRole(null)})
   const open=(p:Panel)=>run(async()=>{
     if(p==='Audittrail')setEvents((await request('audit',{})).events)
-    if(p==='Importeren')setCount((await request('import',{})).batches)
-    if(p==='Dossiers')await request('health')
+    if(p==='Importeren')await request('import',{})
+    if(p==='Dossiers'){await request('health');query('')}
     setScreen(p)
   })
   const notice=error?<p role="alert">{error}</p>:null
@@ -74,21 +75,8 @@ export default function Local(){
     </div></header>
     <main className="content">
       {notice}
-      {screen==='Dossiers'&&<>
-        <div className="intro"><div><h1>Dossiers</h1><p>Je bent lokaal aangemeld als {role.toLowerCase()}.</p></div><img src="/archief.svg" alt=""/></div>
-        <section className="card">
-          <div className="split"><h2>Lokale testomgeving</h2><button disabled={busy} onClick={()=>open('Dossiers')}><RefreshCw/>Opnieuw testen</button></div>
-          <div className="checks">{([[Database,'PostgreSQL','Testdatabase bereikbaar'],[FileLock2,'Documentdienst','Twee testbestanden geverifieerd'],[LockKeyhole,'Toegangscontrole','Testrol actief']] as const).map(([Icon,label,detail])=>{
-            return <div key={label}><span className="symbol"><Icon/></span><div><b>{label}</b><small>{detail}</small></div></div>
-          })}</div>
-        </section>
-        <section className="empty"><Archive/><h2>Nog geen dossiers</h2><p>In deze eerste fase kun je de testrollen en beveiliging controleren. Zoeken en documenten openen volgen bij de eerste proefimport.</p></section>
-      </>}
-      {screen==='Importeren'&&<>
-        <h1>Importeren</h1>
-        <section className="card"><div className="split"><h2>Toegang gecontroleerd</h2><span className="badge">Beheerder</span></div>
-        <div className="empty"><HardDrive/><h2>{count} importbatches</h2><p>De rolcontrole werkt. Bestanden toevoegen is in deze fase uitgeschakeld. Gebruik hier geen echte cliëntdocumenten.</p></div></section>
-      </>}
+      {screen==='Dossiers'&&<Cases initial={initial}/>}
+      {screen==='Importeren'&&<Import find={()=>{query('00123');setScreen('Dossiers')}}/>}
       {screen==='Audittrail'&&<>
         <div className="split"><h1>Audittrail</h1><button className="btn compact" disabled={busy} onClick={()=>open('Audittrail')}><RefreshCw/>Vernieuwen</button></div>
         <p>De 50 recentste gebeurtenissen in de lokale testdatabase.</p>

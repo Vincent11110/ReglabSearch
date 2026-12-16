@@ -32,23 +32,10 @@ services:
     secrets: [db, app, reader, importer, document]
   importer:
     <<: *local
-    profiles: [jobs]
-    command: ["node","workers/importer.mjs"]
+    command: ["node","workers/ingest.mjs"]
+    mem_limit: 512m
     secrets: [importer, public]
     volumes:
-      - type: bind
-        source: ${REGLAB_DATA:?}/invoer
-        target: /data/invoer
-        read_only: true
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${REGLAB_DATA:?}/ontvangst
-        target: /data/ontvangst
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${REGLAB_DATA:?}/werk
-        target: /data/werk
-        bind: {create_host_path: false}
       - type: bind
         source: ${REGLAB_DATA:?}/documenten
         target: /data/documenten

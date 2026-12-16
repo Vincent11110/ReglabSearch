@@ -2,7 +2,7 @@
 
 ## Opdracht en fase
 
-Dit is de projectbrief voor mensen, Codex en Mistral Vibe. Werk in het Nederlands. **Huidige fase — lokale basis L0 en L1.** Zie de [startgids](README.md) en [acceptatiegevallen](tests/ACCEPTATIE.md). De opdracht betreft uitsluitend de lokale proef met fictieve gegevens. Upload, echte dossiers, Azure en de volgende bouwfasen vallen buiten deze eerste opdracht. De map `mockups/` bevat alleen een klikbaar ontwerp en afbeeldingen met fictieve gegevens.
+Dit is de projectbrief voor mensen, Codex en Mistral Vibe. Werk in het Nederlands. **Huidige fase — lokale basis L0 tot en met L2.** Zie de [startgids](README.md) en [acceptatiegevallen](tests/ACCEPTATIE.md). De opdracht betreft uitsluitend de lokale proef met fictieve gegevens. Upload van eigen bestanden, echte dossiers, Azure en de volgende bouwfasen vallen buiten deze eerste opdracht. De map `mockups/` bevat alleen een klikbaar ontwerp en afbeeldingen met fictieve gegevens.
 
 ## Werkvolgorde en grens van de opdracht
 

@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto"
 import {compactDecrypt,importPKCS8} from 'jose'
 import {readFileSync,lstatSync} from 'node:fs'
 import {createServer} from 'node:http'
@@ -23,8 +24,23 @@ async function check(){
   }
 }
 await check()
-// De enige route geeft uitsluitend de uitslag van de lokale zelftest.
+
 createServer(async(req,res)=>{
-  if(req.url!=='/health'||req.method!=='GET'){res.writeHead(404).end();return}
-  try {await check();res.writeHead(200).end('ok')}catch{res.writeHead(503).end()}
+  try{
+    if(req.url==='/health'&&req.method==='GET'){await check();return res.writeHead(200).end('ok')}
+    if(req.method!=='POST'||!/^\/[0-9a-f-]{36}$/.test(req.url))return res.writeHead(404).end()
+    await assertInstance(db)
+    const hash=createHash('sha256').update(req.headers['x-session']||'').digest('hex')
+    const result=await db.query(`SELECT d.*, v.dossier_id FROM document d JOIN dossier_version v ON v.id=d.version_id
+      WHERE d.id=$1 AND v.published AND EXISTS (SELECT 1 FROM dev_session WHERE token_hash=$2 AND expires_at>now())`,[req.url.slice(1),hash])
+    if(!result.rowCount)return res.writeHead(403).end()
+    const row=result.rows[0]
+    const path=storage('documenten')+'/'+row.dossier_id+'/'+row.object_id+'.jwe'
+    if(!lstatSync(path).isFile())throw Error('storage')
+    const {plaintext,protectedHeader}=await compactDecrypt(readFileSync(path,'utf8'),key,options)
+    const name=await compactDecrypt(row.sealed_name.toString(),key,options)
+    if(protectedHeader.kid!==row.object_id||name.protectedHeader.kid!==row.object_id||
+      !createHash('sha256').update(plaintext).digest().equals(row.fingerprint))throw Error('integrity')
+    res.writeHead(200,{'Content-Type':row.media_type,'X-Filename':encodeURIComponent(Buffer.from(name.plaintext).toString())}).end(plaintext)
+  }catch{res.writeHead(503).end()}
 }).listen(3100,'0.0.0.0')

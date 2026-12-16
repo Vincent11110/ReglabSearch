@@ -89,4 +89,14 @@ GRANT SELECT ON import_batch,import_item TO rl_app;
 GRANT SELECT ON audit_log TO rl_reader;
 GRANT INSERT(actor,action,outcome,correlation,dossier_id,document_ids)
   ON audit_log TO rl_app,rl_importer,rl_document;
--- Breid de dossierrechten pas uit bij implementatie van de betreffende L2-routes.
+GRANT SELECT(token_hash,actor,expires_at) ON dev_session TO rl_importer,rl_document;
+GRANT INSERT,SELECT ON import_batch,import_item,dossier,dossier_version,party,document TO rl_importer;
+GRANT UPDATE(state,reason_code) ON import_item TO rl_importer;
+GRANT SELECT ON dossier_version,document TO rl_document;
+CREATE OR REPLACE VIEW available_cases AS
+ SELECT v.id AS version_id,v.dossier_id,d.rlm,v.office_number,v.title,v.opened_on::text AS opened,
+ p.display_name,p.role_label,p.rlc,p.client_number
+ FROM dossier_version v JOIN dossier d ON d.id=v.dossier_id JOIN party p ON p.version_id=v.id WHERE v.published;
+CREATE OR REPLACE VIEW available_files AS
+ SELECT d.id,v.dossier_id,d.kind,d.media_type,d.bytes::int FROM document d JOIN dossier_version v ON v.id=d.version_id WHERE v.published;
+GRANT SELECT ON available_cases,available_files TO rl_app;

@@ -1,6 +1,6 @@
 # Reglab Search | Ontwikkelplan voor de lokale proef
 
-**Stand van zaken** — lokale basis L0 en L1 voor synthetische gegevens. Zie de [startgids](../../README.md) en [acceptatiegevallen](../../tests/ACCEPTATIE.md). Het [klikmodel](../../mockups/index.html) toont ook toekomstige schermen. Mistrals [geschoonde importconcept](../importstructuur/AGENTS.md) blijft een concept. Lees eerst de [projectbrief](../../AGENTS.md). Dit plan verleent geen toegang tot bronmateriaal. De versleuteling van de Docker-schijf en de isolatie voor echte dossiers zijn niet aangetoond.
+**Stand van zaken** — lokale basis L0 tot en met L2 voor synthetische gegevens. Zie de [startgids](../../README.md) en [acceptatiegevallen](../../tests/ACCEPTATIE.md). Het [klikmodel](../../mockups/index.html) toont ook toekomstige schermen. Mistrals [geschoonde importconcept](../importstructuur/AGENTS.md) blijft een concept. Lees eerst de [projectbrief](../../AGENTS.md). Dit plan verleent geen toegang tot bronmateriaal. De versleuteling van de Docker-schijf en de isolatie voor echte dossiers zijn niet aangetoond.
 
 **Doel van de lokale oplevering** — op een ontwikkelmachine met Docker kan een tester fictieve ZIP's importeren, een partij vinden, de documenten van het juiste dossier openen, een selectie downloaden en de handelingen controleren. Dit werkt zonder Azure, Microsoft-account, externe OCR, modeldiensten of een echte export. Houd lokale ontwikkeling en een eventuele besloten proef met echte dossiers strikt gescheiden.
 

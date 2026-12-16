@@ -14,10 +14,10 @@ function compose(...args){
   docker(['compose','-f','compose.yaml','--project-name','reglab_l01',...args])
 }
 function mounts(){
-  for(const service of ['web','documents','db']){
+  for(const service of ['web','documents','db','importer']){
     const cid=docker(['compose','-f','compose.yaml','-p','reglab_l01','ps','-q',service],true).trim()
     const spec=JSON.parse(docker(['inspect','--format','{{json .Mounts}}',cid],true))
-    const targets={web:[],documents:['/data/documenten'],db:['/var/lib/postgresql/data']}[service]
+    const targets={importer:['/data/documenten'],web:[],documents:['/data/documenten'],db:['/var/lib/postgresql/data']}[service]
     if(spec.some(m=>!targets.includes(m.Destination) && !(m.Destination.startsWith('/run/secrets/')&&!m.RW)) ||
        targets.some(t=>!spec.some(m=>m.Destination===t)) ||
        (service==='documents'&&spec.some(m=>m.RW)) ||
@@ -49,9 +49,9 @@ function main(){
   if(action==='start')compose('build','web')
   compose('up','--detach','--wait','--wait-timeout','90',...(action==='restart'?['--force-recreate']:[]),'db')
   compose('run','--rm','--no-deps','migrate')
-  compose('run','--rm','--no-deps','importer')
-  compose('up','--detach','--no-deps','--force-recreate','--wait','--wait-timeout','120','documents','web')
-  try {mounts()} catch(e){compose('stop','web','documents');throw e}
+  compose('run','--rm','--no-deps','importer','node','workers/importer.mjs')
+  compose('up','--detach','--no-deps','--force-recreate','--wait','--wait-timeout','120','documents','importer','web')
+  try {mounts()} catch(e){compose('stop','web','documents','importer');throw e}
   const response=execFileSync(process.execPath,['-e',"fetch('http://127.0.0.1:3210/api/health',{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(r=>console.log(r.ready))"],{encoding:'utf8',windowsHide:true})
   if(response.trim()!=='true')throw Error('Lokale webcontrole mislukt')
   console.log('Reglab Search | Alleen fictieve gegevens | http://127.0.0.1:3210')

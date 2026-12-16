@@ -8,7 +8,7 @@ const client=new pg.Client(connection('importer'))
 await client.connect()
 try {
   await assertInstance(client)
-  for(const folder of ['invoer','ontvangst','werk','documenten'])storage(folder)
+  for(const folder of ['documenten'])storage(folder)
   const key=await importSPKI(secret('public'),'RSA-OAEP-256')
   // JWE kiest voor elk object een nieuwe AES-sleutel.
   for(const i of [1,2]){
