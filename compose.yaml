@@ -1,0 +1,105 @@
+name: reglab_l01
+x-local: &local
+  image: reglab-local:l01
+  environment: &env
+    REGLAB_MODE: synthetic-development
+    REGLAB_ID: ${REGLAB_ID:?Gebruik npm run local:start}
+    NODE_ENV: development
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  init: true
+  networks: [local]
+services:
+  db:
+    image: postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+    environment:
+      POSTGRES_DB: reglab_synthetic
+      POSTGRES_PASSWORD_FILE: /run/secrets/db
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    networks: [local]
+    secrets: [db]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "reglab_synthetic"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *local
+    profiles: [jobs]
+    command: ["node","db/init.mjs"]
+    secrets: [db, app, reader, importer, document]
+  importer:
+    <<: *local
+    profiles: [jobs]
+    command: ["node","workers/importer.mjs"]
+    secrets: [importer, public]
+    volumes:
+      - type: bind
+        source: ${REGLAB_DATA:?}/invoer
+        target: /data/invoer
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${REGLAB_DATA:?}/ontvangst
+        target: /data/ontvangst
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${REGLAB_DATA:?}/werk
+        target: /data/werk
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${REGLAB_DATA:?}/documenten
+        target: /data/documenten
+        bind: {create_host_path: false}
+  documents:
+    <<: *local
+    command: ["node","workers/documents.mjs"]
+    secrets: [private, document]
+    volumes:
+      - type: bind
+        source: ${REGLAB_DATA:?}/documenten
+        target: /data/documenten
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 5
+  web:
+    <<: *local
+    build: .
+    networks: [local, loopback]
+    ports: ["127.0.0.1:3210:3000"]
+    secrets: [app, reader]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 15s
+      retries: 6
+      start_period: 25s
+networks:
+  loopback:
+    driver: bridge
+  local:
+    internal: true
+volumes:
+  pgdata:
+    name: reglab_l01_pg_${REGLAB_ID:?}
+secrets:
+  db:
+    file: ${REGLAB_KEYS:?}/db
+  app:
+    file: ${REGLAB_KEYS:?}/app
+  reader:
+    file: ${REGLAB_KEYS:?}/reader
+  importer:
+    file: ${REGLAB_KEYS:?}/importer
+  document:
+    file: ${REGLAB_KEYS:?}/document
+  public:
+    file: ${REGLAB_KEYS:?}/public.pem
+  private:
+    file: ${REGLAB_KEYS:?}/private.pem
